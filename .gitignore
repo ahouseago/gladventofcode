@@ -2,4 +2,4 @@
 *.ez
 /build
 erl_crash.dump
-input/*.txt
+**/input/*.txt
