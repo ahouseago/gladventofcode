@@ -1,6 +1,8 @@
+import gleam/dict
 import gleam/int
 import gleam/io
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import simplifile
@@ -15,14 +17,28 @@ pub fn main() {
       let assert [machine, outputs] = string.split(line, ":")
       #(machine, string.trim(outputs) |> string.split(" "))
     })
+    |> dict.from_list
 
-  let part1 = build_graph(input, Out, "you") |> find_outputs(0, _)
+  let part1 = build_graph(input, Out, "you", None) |> find_outputs(0, _)
   io.println("Part 1: " <> int.to_string(part1))
 
+  let server_to_dac = echo build_graph(input, Out, "svr", Some("dac"))
+  let dac_to_fft = build_graph(input, Out, "dac", Some("fft"))
+  let fft_to_out = build_graph(input, Out, "fft", None)
+
   let part2 =
-    build_graph(input, Out, "svr")
-    |> find_outputs_passing_dac_fft(0, _, False, False)
+    list.map(
+      [
+        server_to_dac,
+        dac_to_fft,
+        fft_to_out,
+      ],
+      find_outputs(0, _),
+    )
+    |> int.sum()
+
   io.println("Part 2: " <> int.to_string(part2))
+  ""
 }
 
 type Graph {
@@ -31,19 +47,21 @@ type Graph {
 }
 
 fn build_graph(
-  input: List(#(String, List(String))),
+  input: dict.Dict(String, List(String)),
   graph: Graph,
   start: String,
+  end: option.Option(String),
 ) -> Graph {
-  case list.find(input, fn(n) { n.0 == start }), graph {
-    Ok(#(name, outputs)), Out ->
-      Node(name, list.map(outputs, build_graph(input, Out, _)))
-    Ok(#(name, outputs)), Node(_, _) ->
+  case dict.get(input, start), graph, end {
+    Ok(outputs), Out, _ ->
+      Node(start, list.map(outputs, build_graph(input, Out, _, end)))
+    _, Node(_, _), Some(end) if start == end -> graph
+    Ok(outputs), Node(_, _), _ ->
       Node(..graph, outputs: [
-        Node(name, list.map(outputs, build_graph(input, graph, _))),
+        Node(start, list.map(outputs, build_graph(input, graph, _, end))),
         ..graph.outputs
       ])
-    Error(_), _ -> graph
+    _, Node(_, _), None | Error(_), _, _ -> graph
   }
 }
 
@@ -53,24 +71,23 @@ fn find_outputs(count: Int, graph: Graph) {
     Node(_, outputs) -> list.fold(outputs, count, find_outputs)
   }
 }
-
-fn find_outputs_passing_dac_fft(
-  count: Int,
-  graph: Graph,
-  passed_dac: Bool,
-  passed_fft: Bool,
-) {
-  case graph {
-    Out if passed_dac && passed_fft -> count + 1
-    Out -> count
-    Node(name, outputs) ->
-      list.fold(outputs, count, fn(c, o) {
-        find_outputs_passing_dac_fft(
-          c,
-          o,
-          passed_dac || name == "dac",
-          passed_fft || name == "fft",
-        )
-      })
-  }
-}
+// fn find_outputs_passing_dac_fft(
+//   count: Int,
+//   graph: Graph,
+//   passed_dac: Bool,
+//   passed_fft: Bool,
+// ) {
+//   case graph {
+//     Out if passed_dac && passed_fft -> count + 1
+//     Out -> count
+//     Node(name, outputs) ->
+//       list.fold(outputs, count, fn(c, o) {
+//         find_outputs_passing_dac_fft(
+//           c,
+//           o,
+//           passed_dac || name == "dac",
+//           passed_fft || name == "fft",
+//         )
+//       })
+//   }
+// }
