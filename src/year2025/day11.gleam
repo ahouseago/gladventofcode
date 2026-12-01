@@ -46,6 +46,8 @@ type Graph {
   Out
 }
 
+// Maybe this would be better going from end to start? That way we wouldn't go
+// down paths that don't lead to the output if `end` is set.
 fn build_graph(
   input: dict.Dict(String, List(String)),
   graph: Graph,

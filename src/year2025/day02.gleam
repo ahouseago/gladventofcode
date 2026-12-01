@@ -124,5 +124,10 @@ pub fn next_repeated_id(id: Int) -> String {
 
 // Returns factors of n other than 1 and itself.
 pub fn factors_gt1(n: Int) -> List(Int) {
-  list.filter(list.range(2, n - 1), fn(x) { n % x == 0 })
+  int.range(2, n - 1, [], fn(factors, x) {
+    case n % x == 0 {
+      True -> [x, ..factors]
+      False -> factors
+    }
+  })
 }

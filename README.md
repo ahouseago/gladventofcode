@@ -1,5 +1,3 @@
-# gladventofcode
-
 Some solutions for [Advent of Code](https://adventofcode.com/) written in [Gleam](https://gleam.run/).
 
 ```sh
