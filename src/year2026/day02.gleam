@@ -9,8 +9,8 @@ pub fn main() {
   let waypoints =
     string.trim(input)
     |> string.split("")
-    |> list.fold([], fn(ls, l) {
-      let n = case l {
+    |> list.map(fn(l) {
+      case l {
         "r" -> 0
         "o" -> 1
         "y" -> 2
@@ -22,9 +22,7 @@ pub fn main() {
           panic as "unknown letter in input"
         }
       }
-      [n, ..ls]
     })
-    |> list.reverse()
 
   let part1 = walk(waypoints, 0, 0)
   io.println("Part 1: " <> int.to_string(part1))
